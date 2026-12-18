@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vidyunmala | Intelligence for the living grid</title>
+<meta name="description" content="Vidyunmala builds software for peer-to-peer energy trading, EV charging coordination, microgrid dispatch and grid optimisation.">
+<meta property="og:title" content="Vidyunmala">
+<meta property="og:description" content="Intelligence for the living grid. Peer-to-peer energy trading, EV charging coordination and microgrid software.">
+<meta name="theme-color" content="#070b1f">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<!-- All words on this page come from content.js. Edit that file, not this one. -->
+
+<header id="hdr">
+  <div class="hrow">
+    <a class="logo" href="#top" aria-label="Home">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14 Q20 30 36 14" fill="none" stroke="url(#lg1)" stroke-width="2.4" stroke-linecap="round"/><path d="M21 6l-5 12h5l-3 10 8-14h-5l3-8z" fill="#ffd27a"/><circle cx="4" cy="14" r="2.6" fill="#5ce1ff"/><circle cx="36" cy="14" r="2.6" fill="#5ce1ff"/><defs><linearGradient id="lg1" x1="0" x2="1"><stop offset="0" stop-color="#5ce1ff"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs></svg>
+      <span data-t="brand"></span>
+    </a>
+    <nav class="main" aria-label="Main">
+      <a href="#work">What we do</a>
+      <a href="#ev">EV charging</a>
+      <a href="#research">Research</a>
+      <a href="#founder">Founder</a>
+      <a class="btn btn-glow sm" href="#contact">Get in touch</a>
+    </nav>
+    <button class="burger" id="burger" aria-label="Open menu"><svg viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+</header>
+<div class="mnav" id="mnav" hidden>
+  <a href="#work">What we do</a><a href="#ev">EV charging</a><a href="#research">Research</a><a href="#founder">Founder</a><a href="#contact">Get in touch</a>
+</div>
+
+<section class="hero" id="top">
+  <canvas id="p2p" aria-hidden="true"></canvas>
+  <div class="hwrap">
+    <div class="htext">
+      <p class="dev" data-t="brandDevanagari"></p>
+      <p class="meaning"><span data-t="brand"></span>, <i data-t="meaning"></i></p>
+      <h1><span data-t="heroTitle"></span> <span class="glow" data-t="heroTitleGlow"></span></h1>
+      <p class="sub" data-t="heroText"></p>
+      <div class="hbtns">
+        <a class="btn btn-glow" href="#work">See what we build <svg viewBox="0 0 20 20"><path d="M4 10h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a class="btn btn-line" href="#contact">Talk to us</a>
+      </div>
+    </div>
+  </div>
+  <div class="legend" aria-hidden="true"><span><i class="dot sun"></i>Selling surplus</span><span><i class="dot need"></i>Buying power</span></div>
+</section>
+
+<section class="band story">
+  <div class="wrap narrow reveal">
+    <div class="kick">The name</div>
+    <p class="big" data-t="story"></p>
+  </div>
+</section>
+
+<section class="band" id="work">
+  <div class="wrap">
+    <div class="kick reveal">What we do</div>
+    <h2 class="reveal">Software for every bead on the garland</h2>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<section class="band ev" id="ev">
+  <div class="wrap evgrid">
+    <div class="reveal">
+      <div class="kick">EV charging</div>
+      <h2 data-t="evTitle"></h2>
+      <p class="lead" data-t="evText"></p>
+      <div class="evkey"><span><i style="background:#4ade80"></i>Quiet, cheap</span><span><i style="background:#fbbf24"></i>Busy</span><span><i style="background:#f87171"></i>Congested, costly</span></div>
+    </div>
+    <div class="evbox reveal"><canvas id="evc" aria-label="Animation of electric cars choosing the least congested charging station"></canvas></div>
+  </div>
+</section>
+
+<section class="band" id="research">
+  <div class="wrap">
+    <div class="kick reveal">Published research</div>
+    <h2 class="reveal">Built on peer-reviewed work</h2>
+    <div class="papers" id="papers"></div>
+  </div>
+</section>
+
+<section class="band how">
+  <div class="wrap">
+    <div class="kick reveal">How we work</div>
+    <h2 class="reveal">From power flow to shipped product</h2>
+    <ol class="steps" id="steps"></ol>
+  </div>
+</section>
+
+<section class="band" id="founder">
+  <div class="wrap narrow reveal fcard">
+    <div class="kick">Founder</div>
+    <h2 id="fname"></h2>
+    <p class="role" id="frole"></p>
+    <p class="lead" id="ftext"></p>
+    <div class="flinks" id="flinks"></div>
+  </div>
+</section>
+
+<section class="band contact" id="contact">
+  <div class="wrap cgrid">
+    <div class="reveal">
+      <div class="kick">Contact</div>
+      <h2>Tell us what you are building</h2>
+      <p class="lead" id="ctext"></p>
+      <p class="cmail"><a id="cmail"></a></p>
+    </div>
+    <form id="form" class="reveal">
+      <label>Name<input id="fn" required autocomplete="name"></label>
+      <label>Email<input id="fe" type="email" required autocomplete="email"></label>
+      <label>Organisation<input id="fo" autocomplete="organization"></label>
+      <label>Project<textarea id="fm" rows="4" placeholder="Solar community, EV chargers, microgrid, something else"></textarea></label>
+      <button class="btn btn-glow" type="submit">Send message</button>
+      <p class="fnote">This opens your email app with the message ready to send.</p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <span>&copy; <span id="year">2026</span> <span data-t="brand"></span></span>
+    <span class="dev small" data-t="brandDevanagari"></span>
+  </div>
+</footer>
+
+<script src="content.js"></script>
+<script src="assets/js/site.js"></script>
+</body>
+</html>
