@@ -62,7 +62,7 @@ function loop(cv, setup, frame) {
     homes = Array.from({ length: n }, (_, i) => {
       const u = i / (n - 1), x = x0 + (x1 - x0) * u;
       const y = yBase + sag * Math.sin(Math.PI * u) + (i % 2 ? 1 : -1) * (wide ? H * .05 : H * .025);
-      return { x, y, solar: i % 3 !== 1, battery: i % 4 === 2, ph: Math.random() * 6.28, flash: 0 };
+      return { x, y, solar: i % 2 === 0, battery: i % 4 === 0, ph: Math.random() * 6.28, flash: 0 };
     });
     edges = [];
     for (let i = 0; i < n - 1; i++) edges.push([i, i + 1]);
@@ -74,8 +74,8 @@ function loop(cv, setup, frame) {
   const frame = (cx, W, H, dt, T) => {
     cx.clearRect(0, 0, W, H);
     const s = W > 860 ? 1 : .8;
-    // surplus/deficit state drifts like clouds over a sunny day
-    homes.forEach(h => h.sell = Math.sin(T * .35 + h.ph) > .1 && h.solar);
+    // fixed roles: homes with rooftop solar are prosumers and sell; the rest are consumers and buy
+    homes.forEach(h => h.sell = h.solar);
     // wires: the garland
     edges.forEach(([i, j]) => {
       const a = homes[i], b = homes[j], c = curve(a, b, j - i > 1 ? .28 : .16);
@@ -108,7 +108,22 @@ function loop(cv, setup, frame) {
       cx.fillStyle = '#121b45'; cx.strokeStyle = `rgba(${glow},.95)`; cx.lineWidth = 1.6;
       cx.beginPath(); cx.moveTo(x - 3 * s, y); cx.lineTo(h.x, y - 14 * s); cx.lineTo(x + w + 3 * s, y); cx.closePath(); cx.fill(); cx.stroke();
       cx.beginPath(); cx.rect(x, y, w, hh); cx.fill(); cx.stroke();
-      if (h.solar) { cx.save(); cx.translate(h.x - 6 * s, y - 7 * s); cx.rotate(-.55); cx.fillStyle = h.sell ? '#ffd27a' : '#3a4a8f'; cx.fillRect(-6 * s, -2 * s, 12 * s, 4 * s); cx.restore() }
+      if (h.solar) {
+        // rooftop solar panel, always visible: dark cells with a gold frame that glints
+        cx.save(); cx.translate(h.x - 7 * s, y - 7.5 * s); cx.rotate(-.5);
+        const pw = 15 * s, ph = 6 * s;
+        cx.fillStyle = '#1d3a8a'; cx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        cx.strokeStyle = 'rgba(147,197,253,.55)'; cx.lineWidth = .8;
+        for (let k = 1; k < 4; k++) { cx.beginPath(); cx.moveTo(-pw / 2 + pw * k / 4, -ph / 2); cx.lineTo(-pw / 2 + pw * k / 4, ph / 2); cx.stroke() }
+        cx.beginPath(); cx.moveTo(-pw / 2, 0); cx.lineTo(pw / 2, 0); cx.stroke();
+        cx.strokeStyle = `rgba(255,210,122,${.75 + .25 * Math.sin(T * 2 + h.ph)})`; cx.lineWidth = 1.4; cx.strokeRect(-pw / 2, -ph / 2, pw, ph);
+        cx.restore();
+        // small sun above solar homes
+        const sx = h.x + 15 * s, sy = y - 20 * s, sr = 3.2 * s;
+        cx.fillStyle = '#ffd27a'; cx.beginPath(); cx.arc(sx, sy, sr, 0, 7); cx.fill();
+        cx.strokeStyle = 'rgba(255,210,122,.8)'; cx.lineWidth = 1.1;
+        for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + T * .4; cx.beginPath(); cx.moveTo(sx + Math.cos(a) * sr * 1.6, sy + Math.sin(a) * sr * 1.6); cx.lineTo(sx + Math.cos(a) * sr * 2.4, sy + Math.sin(a) * sr * 2.4); cx.stroke() }
+      }
       cx.fillStyle = `rgba(${glow},${.55 + h.flash * .45})`; cx.fillRect(h.x - 3.5 * s, y + 6 * s, 7 * s, 7 * s);
       if (h.battery) { cx.strokeStyle = 'rgba(232,236,255,.7)'; cx.lineWidth = 1.2; cx.strokeRect(x + w + 5 * s, y + 4 * s, 7 * s, 12 * s); cx.fillStyle = '#4ade80'; cx.fillRect(x + w + 6.5 * s, y + 4 * s + 12 * s * (.5 - .35 * Math.sin(T * .35 + h.ph)), 4 * s, 12 * s * (.5 + .35 * Math.sin(T * .35 + h.ph)) - 1.5 * s) }
       h.flash = Math.max(0, h.flash - dt * 2);
@@ -122,70 +137,102 @@ function loop(cv, setup, frame) {
 
 /* ---------- EV: cars pick the least congested charger ---------- */
 (() => {
-  const cv = $('#evc'); const COLS = 6, ROWS = 5; let G = null, cars = [], st = [];
+  const cv = $('#evc'); const COLS = 6, ROWS = 5, BAYS = 4; let G = null, cars = [], st = [], R = 16, CL = 16;
+  const P = (c, r) => [G.x0 + c * G.dx, G.y0 + r * G.dy];
   const setup = (W, H) => {
     const pad = Math.min(W, H) * .1;
     G = { x0: pad, y0: pad, dx: (W - 2 * pad) / (COLS - 1), dy: (H - 2 * pad) / (ROWS - 1) };
-    st = [[1, 1], [4, 1], [1, 3], [4, 3]].map(([c, r], i) => ({ c, r, q: i === 0 ? 5 : 0, cap: 2, charging: [] }));
-    cars = Array.from({ length: 13 }, () => newCar(true));
+    R = Math.max(13, Math.min(G.dx, G.dy) * .17); CL = Math.max(14, Math.min(G.dx, G.dy) * .25);
+    st = [[1, 1], [4, 1], [1, 3], [4, 3]].map(([c, r]) => ({ c, r, bays: Array(BAYS).fill(null), queue: [], q: 0 }));
+    cars = Array.from({ length: 13 }, (_, i) => newCar(i));
   };
-  const P = (c, r) => [G.x0 + c * G.dx, G.y0 + r * G.dy];
-  const price = s => 7 + 2 * s.q;                      // rupees per kWh rises with queue
+  // price per kWh rises with cars heading to, waiting at or charging at the station
+  const price = s => 7 + 2 * s.q;
   const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
-  function newCar(scatter) {
+  const COLORS = ['#5ce1ff', '#a5b4fc', '#f9a8d4', '#e8ecff', '#93c5fd'];
+  function newCar(i) {
     const c = Math.random() * COLS | 0, r = Math.random() * ROWS | 0;
-    const car = { c, r, x: 0, y: 0, path: [], target: null, wait: scatter ? Math.random() * 3 : .6, state: 'roam', hue: Math.random() };
-    return car;
+    return { c, r, x: 0, y: 0, ang: Math.random() * 6.28, path: [], target: null, wait: .5 + Math.random() * 3, state: 'roam', col: COLORS[i % COLORS.length], charge: 0 };
   }
   function choose(car) {
     let best = null, bv = 1e9;
     st.forEach(s => { const v = price(s) + 1.2 * dist([car.c, car.r], [s.c, s.r]); if (v < bv) { bv = v; best = s } });
     car.target = best; best.q++;
-    car.path = [];
-    let c = car.c, r = car.r;
+    car.path = []; let c = car.c, r = car.r;
     while (c !== best.c) { c += Math.sign(best.c - c); car.path.push([c, r]) }
     while (r !== best.r) { r += Math.sign(best.r - r); car.path.push([c, r]) }
+    car.path.pop();                       // stop one block before; the last stretch is the approach to a bay
     car.state = 'drive';
   }
+  // parking bays sit in the four corners around the charger, cars nose-in
+  const bayPos = (s, k) => { const [x, y] = P(s.c, s.r), a = Math.PI / 4 + k * Math.PI / 2, d = R * 2.5; return [x + Math.cos(a) * d, y + Math.sin(a) * d, a + Math.PI] };
+  const moveTo = (car, tx, ty, m) => { const dx = tx - car.x, dy = ty - car.y, d = Math.hypot(dx, dy); if (d > .5) car.ang = Math.atan2(dy, dx); if (d <= m) { car.x = tx; car.y = ty; return true } car.x += dx / d * m; car.y += dy / d * m; return false };
+  const turnTo = (car, a, k) => { let d = a - car.ang; d = Math.atan2(Math.sin(d), Math.cos(d)); car.ang += d * Math.min(1, k) };
+  function drawCar(cx, car) {
+    const L = CL, W = CL * .56;
+    cx.save(); cx.translate(car.x, car.y); cx.rotate(car.ang);
+    if (car.state === 'charge') { cx.shadowColor = '#4ade80'; cx.shadowBlur = 12 }
+    cx.fillStyle = car.col; rr(cx, -L / 2, -W / 2, L, W, W * .38); cx.fill(); cx.shadowBlur = 0;
+    cx.fillStyle = '#0b1233'; rr(cx, L * .02, -W * .36, L * .24, W * .72, 2); cx.fill();      // windscreen
+    cx.fillStyle = 'rgba(11,18,51,.75)'; rr(cx, -L * .36, -W * .32, L * .16, W * .64, 2); cx.fill();   // rear glass
+    cx.fillStyle = '#fff6c2'; cx.fillRect(L / 2 - 2, -W * .38, 2, W * .2); cx.fillRect(L / 2 - 2, W * .18, 2, W * .2);   // headlights
+    cx.fillStyle = '#f87171'; cx.fillRect(-L / 2, -W * .38, 1.6, W * .2); cx.fillRect(-L / 2, W * .18, 1.6, W * .2);    // tail lights
+    cx.restore();
+    if (car.state === 'charge') {                       // little battery filling up above the car
+      const bw = CL * .7, bh = CL * .24, bx = car.x - bw / 2, by = car.y - CL * .75;
+      cx.strokeStyle = 'rgba(232,236,255,.85)'; cx.lineWidth = 1; cx.strokeRect(bx, by, bw, bh); cx.fillStyle = 'rgba(232,236,255,.85)'; cx.fillRect(bx + bw, by + bh * .3, 1.6, bh * .4);
+      cx.fillStyle = '#4ade80'; cx.fillRect(bx + 1, by + 1, (bw - 2) * Math.min(1, car.charge), bh - 2);
+    }
+  }
+  function rr(cx, x, y, w, h, r) { cx.beginPath(); cx.moveTo(x + r, y); cx.arcTo(x + w, y, x + w, y + h, r); cx.arcTo(x + w, y + h, x, y + h, r); cx.arcTo(x, y + h, x, y, r); cx.arcTo(x, y, x + w, y, r); cx.closePath() }
   const frame = (cx, W, H, dt, T) => {
     cx.clearRect(0, 0, W, H);
-    // roads
-    cx.strokeStyle = '#1a2452'; cx.lineWidth = Math.max(6, G.dx * .12); cx.lineCap = 'round';
-    for (let r = 0; r < ROWS; r++) { const [a, b] = P(0, r), [c, d] = P(COLS - 1, r); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(c, d); cx.stroke() }
-    for (let c = 0; c < COLS; c++) { const [a, b] = P(c, 0), [e, d] = P(c, ROWS - 1); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(e, d); cx.stroke() }
-    cx.strokeStyle = 'rgba(232,236,255,.08)'; cx.lineWidth = 1; cx.setLineDash([4, 8]);
-    for (let r = 0; r < ROWS; r++) { const [a, b] = P(0, r), [c, d] = P(COLS - 1, r); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(c, d); cx.stroke() }
-    for (let c = 0; c < COLS; c++) { const [a, b] = P(c, 0), [e, d] = P(c, ROWS - 1); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(e, d); cx.stroke() }
-    cx.setLineDash([]);
-    // stations
-    const R = Math.max(14, G.dx * .2);
+    // roads with lane markings
+    const lw = Math.max(10, Math.min(G.dx, G.dy) * .2);
+    cx.lineCap = 'round'; cx.strokeStyle = '#18214d'; cx.lineWidth = lw;
+    const roads = () => { for (let r = 0; r < ROWS; r++) { const [a, b] = P(0, r), [c, d] = P(COLS - 1, r); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(c, d); cx.stroke() } for (let c = 0; c < COLS; c++) { const [a, b] = P(c, 0), [e, d] = P(c, ROWS - 1); cx.beginPath(); cx.moveTo(a, b); cx.lineTo(e, d); cx.stroke() } };
+    roads(); cx.strokeStyle = 'rgba(232,236,255,.12)'; cx.lineWidth = 1; cx.setLineDash([5, 9]); roads(); cx.setLineDash([]);
+    // stations: forecourt, bays, charger
     st.forEach(s => {
-      s.charging = s.charging.filter(k => (k.left -= dt) > 0);
       const load = Math.min(1, s.q / 6.5), col = load < .34 ? '74,222,128' : load < .67 ? '251,191,36' : '248,113,113';
       const [x, y] = P(s.c, s.r);
-      const g = cx.createRadialGradient(x, y, 0, x, y, R * 2.6); g.addColorStop(0, `rgba(${col},.35)`); g.addColorStop(1, `rgba(${col},0)`);
-      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R * 2.6, 0, 7); cx.fill();
+      const g = cx.createRadialGradient(x, y, 0, x, y, R * 3.6); g.addColorStop(0, `rgba(${col},.28)`); g.addColorStop(1, `rgba(${col},0)`);
+      cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, R * 3.6, 0, 7); cx.fill();
+      for (let k = 0; k < BAYS; k++) { const [bx, by, a] = bayPos(s, k); cx.save(); cx.translate(bx, by); cx.rotate(a); cx.strokeStyle = 'rgba(232,236,255,.22)'; cx.lineWidth = 1; cx.strokeRect(-CL * .62, -CL * .4, CL * 1.24, CL * .8); cx.restore() }
       cx.fillStyle = '#0b1233'; cx.strokeStyle = `rgb(${col})`; cx.lineWidth = 2.5; cx.beginPath(); cx.arc(x, y, R, 0, 7); cx.fill(); cx.stroke();
       cx.fillStyle = `rgb(${col})`; cx.beginPath(); cx.moveTo(x + R * .15, y - R * .6); cx.lineTo(x - R * .35, y + R * .1); cx.lineTo(x, y + R * .1); cx.lineTo(x - R * .15, y + R * .6); cx.lineTo(x + R * .35, y - R * .1); cx.lineTo(x, y - R * .1); cx.closePath(); cx.fill();
-      cx.font = `600 ${Math.max(11, R * .62)}px Inter,sans-serif`; cx.textAlign = 'center'; cx.fillStyle = '#e8ecff';
-      cx.fillText(`₹${price(s)}/kWh`, x, y - R - 8);
+      cx.font = `600 ${Math.max(11, R * .7)}px Inter,sans-serif`; cx.textAlign = 'center';
+      const label = `₹${price(s)}/kWh`, tw = cx.measureText(label).width + 12, ly = y - R * 3.25;
+      cx.fillStyle = 'rgba(11,18,51,.85)'; rr(cx, x - tw / 2, ly - R * .62, tw, R * .95, 6); cx.fill();
+      cx.fillStyle = '#e8ecff'; cx.fillText(label, x, ly);
     });
     // cars
-    const spd = Math.min(G.dx, G.dy) * 1.6;
+    const spd = Math.min(G.dx, G.dy) * 1.5, m = spd * dt;
     cars.forEach((car, i) => {
-      if (car.state === 'roam') { car.wait -= dt; [car.x, car.y] = P(car.c, car.r); if (car.wait <= 0) choose(car) }
-      else if (car.state === 'drive') {
-        if (!car.path.length) { car.state = 'charge'; car.left = 3 + Math.random() * 3 }
-        else {
-          const [tx, ty] = P(...car.path[0]); const ddx = tx - car.x, ddy = ty - car.y, d = Math.hypot(ddx, ddy), m = spd * dt;
-          if (d <= m) { car.x = tx; car.y = ty; [car.c, car.r] = car.path.shift() } else { car.x += ddx / d * m; car.y += ddy / d * m }
-        }
+      if (car.state === 'roam') {
+        [car.x, car.y] = P(car.c, car.r); car.wait -= dt; if (car.wait <= 0) choose(car);
+      } else if (car.state === 'drive') {
+        if (car.path.length) { const [tx, ty] = P(...car.path[0]); if (moveTo(car, tx, ty, m)) [car.c, car.r] = car.path.shift() }
+        else { const s = car.target, k = s.bays.indexOf(null); if (k >= 0) { s.bays[k] = car; car.bay = k; car.state = 'park' } else { s.queue.push(car); car.state = 'queue' } }
+      } else if (car.state === 'queue') {
+        const s = car.target, k = s.bays.indexOf(null);
+        if (k >= 0 && s.queue[0] === car) { s.queue.shift(); s.bays[k] = car; car.bay = k; car.state = 'park' }
+      } else if (car.state === 'park') {
+        const [bx, by, a] = bayPos(car.target, car.bay);
+        if (moveTo(car, bx, by, m * .7)) { turnTo(car, a, 1); car.state = 'charge'; car.charge = .1 + Math.random() * .2; car.rate = .18 + Math.random() * .1 }
       } else if (car.state === 'charge') {
-        car.left -= dt; const [x, y] = P(car.target.c, car.target.r); const a = i * 2.4 + T * .4; car.x = x + Math.cos(a) * R * 1.6; car.y = y + Math.sin(a) * R * 1.6;
-        if (car.left <= 0) { car.target.q = Math.max(0, car.target.q - 1); Object.assign(car, newCar(false), { c: Math.random() * COLS | 0, r: Math.random() * ROWS | 0, wait: 1.5 + Math.random() * 3 }) }
+        car.charge += car.rate * dt;
+        if (car.charge >= 1) {
+          const s = car.target; s.bays[car.bay] = null; s.q = Math.max(0, s.q - 1);
+          // drive out to the nearest corner and blend back into traffic
+          car.state = 'leave'; car.c = s.c + (Math.random() < .5 ? -1 : 1); car.r = s.r + (Math.random() < .5 ? -1 : 1);
+          car.c = Math.max(0, Math.min(COLS - 1, car.c)); car.r = Math.max(0, Math.min(ROWS - 1, car.r)); car.charge = 0;
+        }
+      } else if (car.state === 'leave') {
+        const [tx, ty] = P(car.c, car.r); if (moveTo(car, tx, ty, m)) { car.state = 'roam'; car.wait = 1.5 + Math.random() * 3; car.target = null }
       }
-      const col = car.state === 'charge' ? '#4ade80' : car.hue < .5 ? '#5ce1ff' : '#a5b4fc';
-      cx.fillStyle = col; cx.shadowColor = col; cx.shadowBlur = 8; cx.beginPath(); cx.arc(car.x, car.y, Math.max(3.5, G.dx * .045), 0, 7); cx.fill(); cx.shadowBlur = 0;
+      if (car.state === 'queue') { const s = car.target, qi = s.queue.indexOf(car), [x, y] = P(s.c, s.r); const back = R * 3.6 + qi * CL * 1.3; const ang = Math.atan2(car.y - y, car.x - x) || 0; const tx = x + Math.cos(ang) * back, ty = y + Math.sin(ang) * back; moveTo(car, tx, ty, m * .5); turnTo(car, ang + Math.PI, .2) }
+      drawCar(cx, car);
     });
   };
   loop(cv, setup, frame);
