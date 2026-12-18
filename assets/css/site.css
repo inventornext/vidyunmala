@@ -29,6 +29,9 @@ header.solid{background:rgba(7,11,31,.82);backdrop-filter:blur(14px);border-bott
 .hrow{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:20px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:600 20px Sora,sans-serif}
 .logo svg{width:36px;height:36px}
+.lname{display:flex;flex-direction:column;line-height:1.05}
+.lname small{font:600 10.5px Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan);margin-top:3px}
+.meaning b{color:var(--ink);font-weight:600}
 nav.main{margin-left:auto;display:flex;align-items:center;gap:6px}
 nav.main>a:not(.btn){text-decoration:none;color:var(--mut);padding:8px 12px;border-radius:8px;font-size:15px}
 nav.main>a:not(.btn):hover{color:var(--ink)}

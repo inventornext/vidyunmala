@@ -14,6 +14,7 @@ window.SITE = {
 
   /* ---------- Name and top banner ---------- */
   brand: "Vidyunmala",
+  descriptor: "Grid Software",          // shown next to the name everywhere
   brandDevanagari: "विद्युन्माला",
   meaning: "a garland of lightning",
   heroTitle: "Intelligence for the",

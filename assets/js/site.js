@@ -7,7 +7,7 @@ const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 
 /* ---------- fill text ---------- */
 $$('[data-t]').forEach(el => { el.textContent = S[el.dataset.t] ?? '' });
-document.title = `${S.brand} | ${S.heroTitle} ${S.heroTitleGlow}`;
+document.title = `${S.brand} ${S.descriptor || ''} | ${S.heroTitle} ${S.heroTitleGlow}`.replace('  ', ' ');
 
 const ICON = {
   p2p: '<svg viewBox="0 0 48 48" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24l8-7 8 7v12H6z" stroke="#5ce1ff"/><path d="M26 24l8-7 8 7v12H26z" stroke="#5ce1ff"/><path d="M14 12c6-6 14-6 20 0" stroke="#ffb347"/><path d="M31 9l3 3-4 2" stroke="#ffb347"/></svg>',
