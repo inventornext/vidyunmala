@@ -67,10 +67,10 @@ window.SITE = {
       link: "https://doi.org/10.1016/j.segan.2026.102606",
     },
     {
-      title: "Decentralised EV charging coordination with closed-form locational congestion pricing",
-      journal: "Journal of Energy Storage (Elsevier), accepted",
+      title: "Decentralised Dispatch of Mobile Energy Storage Using Closed-Form Locational Pricing in Coupled Traffic-Power Networks",
+      journal: "Journal of Energy Storage (Elsevier), vol. 189, 126446",
       year: "2026",
-      link: "",
+      link: "https://doi.org/10.1016/j.est.2026.126446",
     },
   ],
 
